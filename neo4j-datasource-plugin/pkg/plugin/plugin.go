@@ -131,7 +131,11 @@ func (d *Neo4JDatasource) query(ctx context.Context, query neo4JQuery) (backend.
 	session := d.driver.NewSession(ctx, neo4j.SessionConfig{DatabaseName: d.settings.Database, AccessMode: neo4j.AccessModeRead})
 	defer session.Close(ctx)
 
-	result, err := session.Run(ctx, query.CypherQuery, map[string]interface{}{})
+	params := map[string]interface{}{
+		"grafanaFromMs": query.TimeRange.From.UnixMilli(),
+		"grafanaToMs":   query.TimeRange.To.UnixMilli(),
+	}
+	result, err := session.Run(ctx, query.CypherQuery, params)
 
 	if err != nil {
 		errMsg := "InternalError!"

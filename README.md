@@ -6,6 +6,57 @@
 # Neo4j DataSource for Grafana
 Allows Neo4j to be used as a DataSource for Grafana
 
+## Hometree datasource
+
+This fork retains the upstream plugin ID and configuration format. Install the
+built fork in place of the upstream plugin. Keep the upstream demo provisioning
+separate from your Hometree configuration.
+
+In Grafana, add **Neo4j Datasource**, name it **Hometree**, and enter a Bolt URI
+reachable by the Grafana server, the Neo4j database name (or leave it blank for
+the user's default), and a dedicated Neo4j account with read-only privileges.
+Store the password in Grafana's secure password field, then select **Save & test**.
+The plugin uses Neo4j read routing. Database permissions enforce read-only access.
+
+For in-cluster Grafana, Hometree's Bolt service is
+`bolt://hometree-graph-svc.apex-cortex.svc.cluster.local:7687`.
+For Grafana outside Kubernetes, supply its reachable private Bolt endpoint.
+Use a TLS-enabled Bolt URI if required by your deployment.
+
+In **Explore**, select **Hometree**, choose **Table**, and run:
+
+```cypher
+MATCH (h:ATFHHyperedge)
+RETURN h.hyperedge_id AS id, h.relationship AS relationship,
+       h.status_kt_kf_ku AS status, h.observed_at AS observed
+ORDER BY observed DESC
+LIMIT 25
+```
+
+For panels that track the dashboard time picker, bind the backend-provided
+`$grafanaFromMs` and `$grafanaToMs` parameters. Reserve these names for Cypher
+parameters and avoid reusing them for Grafana template variables.
+
+```cypher
+MATCH (h:ATFHHyperedge)
+WHERE h.observed_at IS NOT NULL
+WITH h, datetime(h.observed_at) AS observed
+WHERE observed >= datetime({epochMillis: $grafanaFromMs})
+  AND observed < datetime({epochMillis: $grafanaToMs})
+RETURN observed AS time, h.relationship AS relationship,
+       h.epistemic_trust AS trust
+ORDER BY time ASC
+LIMIT 500
+```
+
+For **Node Graph**, return the two nodes and their relationship:
+
+```cypher
+MATCH (n:Hypernode)-[r:PARTICIPATES_IN]->(h:ATFHHyperedge)
+RETURN n, r, h
+LIMIT 100
+```
+
 ## Showcase/Quickstart
 Starts preprovisioned Grafana and Neo4j 
 ```
