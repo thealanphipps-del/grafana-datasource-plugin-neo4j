@@ -23,14 +23,14 @@ export async function getEntries(): Promise<Record<string, string>> {
 
   const plugins = await Promise.all(pluginsJson.map((pluginJson) => {
       const folder = path.dirname(pluginJson);
-      return glob(`${folder}/module.{ts,tsx,js,jsx}`, { absolute: true });
+      return glob("module.{ts,tsx,js,jsx}", { cwd: folder, absolute: true });
     })
   );
 
   return plugins.reduce((result, modules) => {
     return modules.reduce((result, module) => {
       const pluginPath = path.dirname(module);
-      const pluginName = path.relative(process.cwd(), pluginPath).replace(/src\/?/i, '');
+      const pluginName = path.relative(process.cwd(), pluginPath).split(path.sep).slice(1).join('/');
       const entryName = pluginName === '' ? 'module' : `${pluginName}/module`;
 
       result[entryName] = module;
